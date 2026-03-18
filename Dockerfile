@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y \
 RUN npm install -g @anthropic-ai/claude-code
 
 # Create a non-root user for safety (node:20-slim already has uid 1000, so use 1001)
-# RUN useradd -m -u 1001 -g 1001 -s /bin/bash claudeuser
+RUN useradd -m -u 1001 -s /bin/bash claudeuser
 
 # Set up workspace directory
 RUN mkdir -p /workspace && chown claudeuser:claudeuser /workspace
@@ -33,19 +33,20 @@ RUN ssh-keyscan github.com >> /home/claudeuser/.ssh/known_hosts 2>/dev/null || t
     ssh-keyscan bitbucket.org >> /home/claudeuser/.ssh/known_hosts 2>/dev/null || true && \
     chmod 600 /home/claudeuser/.ssh/known_hosts
 
-# Bake in default claude config (rules, settings, hooks)
+# Bake in Claude config (settings, hooks, rules)
 RUN mkdir -p /home/claudeuser/.claude/hooks \
-             /home/claudeuser/.claude-host   # mount point for optional host config override
+             /home/claudeuser/.claude-host
 COPY --chown=claudeuser:claudeuser docker-claude/settings.json /home/claudeuser/.claude/settings.json
 COPY --chown=claudeuser:claudeuser docker-claude/hooks/         /home/claudeuser/.claude/hooks/
 COPY --chown=claudeuser:claudeuser docker-claude/rules/         /home/claudeuser/.claude/rules/
 RUN chmod +x /home/claudeuser/.claude/hooks/*.sh
 
-# Store defaults separately — entrypoint copies these into the writable tmpfs ~/.claude at runtime
-RUN cp -r /home/claudeuser/.claude /home/claudeuser/.claude-default
+# Placeholders for bind mounts (files must exist in image for overlay to work)
+RUN touch /home/claudeuser/.claude/.credentials.json \
+          /home/claudeuser/.claude.json
 
 COPY --chown=claudeuser:claudeuser setup-env.sh  /home/claudeuser/setup-env.sh
 COPY --chown=claudeuser:claudeuser entrypoint.sh /home/claudeuser/entrypoint.sh
 RUN chmod +x /home/claudeuser/setup-env.sh /home/claudeuser/entrypoint.sh
 
-# ENTRYPOINT ["/home/claudeuser/entrypoint.sh"]
+ENTRYPOINT ["/home/claudeuser/entrypoint.sh"]

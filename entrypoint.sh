@@ -5,4 +5,7 @@
 
 source /home/claudeuser/setup-env.sh
 
+echo ""
+read -rp "Press Enter to launch Claude (or Ctrl+C to abort)..." _
+
 exec claude "$@"
