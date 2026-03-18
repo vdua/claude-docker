@@ -21,10 +21,14 @@ else
 fi
 
 CLAUDE_JSON="/home/claudeuser/.claude.json"
-if [ -f "$CLAUDE_JSON" ] && [ -s "$CLAUDE_JSON" ]; then
+CLAUDE_JSON_SRC="/home/claudeuser/.claude.json.src"
+
+# Copy from staging mount so each container gets its own writable copy
+if [ -f "$CLAUDE_JSON_SRC" ] && [ -s "$CLAUDE_JSON_SRC" ]; then
+  cp "$CLAUDE_JSON_SRC" "$CLAUDE_JSON"
+  echo "[setup] .claude.json copied from host ($(wc -c < "$CLAUDE_JSON") bytes)"
+elif [ -f "$CLAUDE_JSON" ] && [ -s "$CLAUDE_JSON" ]; then
   echo "[setup] .claude.json present ($(wc -c < "$CLAUDE_JSON") bytes)"
-elif [ -f "$CLAUDE_JSON" ]; then
-  echo "[setup] WARNING: .claude.json exists but is empty — Claude may prompt for onboarding (run setup-auth.sh)"
 else
   echo "[setup] WARNING: .claude.json not found — Claude may prompt for onboarding (run setup-auth.sh)"
 fi

@@ -63,7 +63,7 @@ function mergeSettings(global_, project) {
   for (const event of allEvents) {
     const dockerEntries  = globalHooks[event]  ?? [];
     const projectEntries = projectHooks[event] ?? [];
-    // Docker hooks run first so chaining detection fires before workspace hooks
+    // Docker hooks run first so logging fires before workspace hooks
     merged.hooks[event] = [...dockerEntries, ...projectEntries];
   }
 

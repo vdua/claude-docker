@@ -1,23 +1,38 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git:*)",
-      "Bash(npm:*)",
-      "Bash(node:*)",
+      "Bash(git *)",
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(python *)",
+      "Bash(python3 *)",
+      "Bash(pip *)",
+      "Bash(pip3 *)",
+      "Bash(make *)",
+      "Bash(go *)",
+      "Bash(cargo *)",
+      "Bash(mvn *)",
+      "Bash(gradle *)",
       "Bash(find *)",
       "Bash(cat *)",
-      "Bash(node /tmp/*)"
+      "Bash(ls *)",
+      "Bash(grep *)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(rm *)",
+      "Bash(touch *)",
+      "Bash(curl *)",
+      "Bash(wget *)"
     ],
     "deny": [
-      "Bash(rm:*)",
-      "Bash(*xargs rm*)",
-      "Bash(*xargs mv*)",
-      "Bash(*xargs chmod*)",
-      "Bash(* -exec rm*)",
-      "Bash(* -exec mv*)",
-      "Bash(sudo:*)",
+      "Bash(sudo *)",
+      "Bash(docker *)",
       "Bash(curl * | *)",
-      "Bash(wget * | *)"
+      "Bash(wget * | *)",
+      "Bash(* | bash*)",
+      "Bash(* | sh *)"
     ]
   },
   "hooks": {
