@@ -81,7 +81,7 @@ Each invocation gets a unique container name (`claude-sandbox-<pid>`), so you ca
 
 ## 6. Monitor tool call logs
 
-Logs are written to `/tmp/claude-sandbox-logs/<container-name>/` on your host (change the base via `CLAUDE_LOG_DIR`):
+Logs are written to `/tmp/claude-sandbox-logs/<container-name>/` on your host (change the base via `CLAUDE_LOG_DIR`). Inside the container they live at `/home/claudeuser/claude-logs/` to avoid conflicts with the `/tmp` tmpfs.
 
 ```bash
 # List containers

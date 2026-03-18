@@ -8,7 +8,7 @@ HOOK_EVENT=$(echo "$INPUT" | jq -r '.hook_event_name // "UnknownEvent"')
 TOOL_NAME=$(echo "$INPUT"  | jq -r '.tool_name // "unknown"')
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
-LOG_DIR="/tmp/claude-logs/$SESSION_ID"
+LOG_DIR="/home/claudeuser/claude-logs/$SESSION_ID"
 LOG_FILE="$LOG_DIR/logs.txt"
 mkdir -p "$LOG_DIR"
 
@@ -54,3 +54,5 @@ esac
 
   echo ""
 } >> "$LOG_FILE"
+
+exit 0

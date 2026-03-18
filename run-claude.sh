@@ -28,7 +28,26 @@ if [[ "${1:-}" != --* ]] && [[ -n "${1:-}" ]]; then
 else
   WRITABLE_SUBDIR=""
 fi
-# Remaining "$@" are forwarded to the entrypoint (and on to claude)
+# Remaining args: parse --workdir for docker -w, forward everything else to claude
+WORK_DIR=""
+CLAUDE_ARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --workdir|-w)
+      WORK_DIR="/workspace/${2#/}"
+      shift 2
+      ;;
+    --workdir=*)
+      WORK_DIR="/workspace/${1#--workdir=}"
+      WORK_DIR="/workspace/${WORK_DIR#/workspace/}"
+      shift
+      ;;
+    *)
+      CLAUDE_ARGS+=("$1")
+      shift
+      ;;
+  esac
+done
 
 # ---------------------------------------------------------------------------
 # Auth — OAuth only (Claude Max / Pro)
@@ -62,6 +81,14 @@ if [ -f "$HOME/.claude/.credentials.json" ]; then
     -v $HOME/.claude/.credentials.json:/home/claudeuser/.claude/.credentials.json:ro"
 fi
 
+# Mount plugins to a staging path; setup-env.sh symlinks data dirs and rewrites
+# path-containing JSON files so host-absolute installPaths resolve in the container.
+if [ -d "$HOME/.claude/plugins" ]; then
+  echo "Config: Mounting plugins from ~/.claude/plugins"
+  CLAUDE_CONFIG_FLAGS="$CLAUDE_CONFIG_FLAGS \
+    -v $HOME/.claude/plugins:/home/claudeuser/.claude/plugins.host:ro"
+fi
+
 # Mount .claude.json read-only at a staging path; setup-env.sh copies it to home
 # so each container gets its own independent writable copy
 if [ -f "$SCRIPT_DIR/.claude.json" ]; then
@@ -87,8 +114,9 @@ mkdir -p "$LOG_DIR"
 
 echo "Launching Claude Code sandbox for: $REPO_PATH"
 [ -n "$WRITABLE_SUBDIR" ] && echo "Writable subdir: $REPO_PATH/$WRITABLE_SUBDIR"
+[ -n "$WORK_DIR" ] && echo "Working dir: $WORK_DIR"
 echo "Container name: $CONTAINER_NAME"
-echo "Tool call logs: $LOG_DIR/$CONTAINER_NAME"
+echo "Tool call logs: $LOG_DIR"
 echo ""
 
 docker run -it --rm \
@@ -96,14 +124,16 @@ docker run -it --rm \
   -v "$REPO_PATH":/workspace:ro \
   ${WRITABLE_SUBDIR:+-v "$REPO_PATH/$WRITABLE_SUBDIR":/workspace/$WRITABLE_SUBDIR} \
   -v "$HOME/.ssh":/home/claudeuser/.ssh:ro \
-  -v "$LOG_DIR":/tmp/claude-logs \
+  -v "$LOG_DIR":/home/claudeuser/claude-logs \
   $CLAUDE_CONFIG_FLAGS \
   -e TERM="${TERM:-xterm-256color}" \
+  -e HOST_HOME="$HOME" \
   -e GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-Claude Sandbox}" \
   -e GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-claude@sandbox}" \
   -e GIT_COMMITTER_NAME="${GIT_AUTHOR_NAME:-Claude Sandbox}" \
   -e GIT_COMMITTER_EMAIL="${GIT_AUTHOR_EMAIL:-claude@sandbox}" \
+  ${WORK_DIR:+-w "$WORK_DIR"} \
   --tmpfs /tmp \
   --cap-drop ALL \
   --security-opt no-new-privileges \
-  "$IMAGE_NAME" "$@"
+  "$IMAGE_NAME" "${CLAUDE_ARGS[@]}"

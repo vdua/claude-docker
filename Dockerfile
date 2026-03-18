@@ -35,10 +35,10 @@ RUN ssh-keyscan github.com >> /home/claudeuser/.ssh/known_hosts 2>/dev/null || t
 
 # Bake in Claude config (settings, hooks, rules)
 RUN mkdir -p /home/claudeuser/.claude/hooks \
+             /home/claudeuser/.claude/plugins.host \
              /home/claudeuser/.claude-host
 COPY --chown=claudeuser:claudeuser docker-claude/settings.json /home/claudeuser/.claude/settings.json
 COPY --chown=claudeuser:claudeuser docker-claude/hooks/         /home/claudeuser/.claude/hooks/
-COPY --chown=claudeuser:claudeuser docker-claude/rules/         /home/claudeuser/.claude/rules/
 RUN chmod +x /home/claudeuser/.claude/hooks/*.sh
 
 # Placeholders for bind mounts (files must exist in image for overlay to work)

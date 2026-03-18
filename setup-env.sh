@@ -34,7 +34,50 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Step 2: Merge host config overlay if mounted
+# Step 2: Configure plugins
+# The plugins dir is mounted read-only at plugins.host/. We symlink the large
+# data dirs and rewrite the small JSON files that contain host-absolute paths.
+# ---------------------------------------------------------------------------
+
+PLUGINS_HOST="/home/claudeuser/.claude/plugins.host"
+PLUGINS_DIR="/home/claudeuser/.claude/plugins"
+
+if [ -d "$PLUGINS_HOST" ] && [ -n "${HOST_HOME:-}" ]; then
+  mkdir -p "$PLUGINS_DIR"
+
+  # cache/ must be writable so Claude can install/update plugins during the session
+  if [ -d "$PLUGINS_HOST/cache" ]; then
+    cp -r "$PLUGINS_HOST/cache" "$PLUGINS_DIR/cache"
+  fi
+
+  # Symlink read-only dirs — no copying needed
+  for dir in marketplaces data; do
+    if [ -d "$PLUGINS_HOST/$dir" ]; then
+      ln -sfn "$PLUGINS_HOST/$dir" "$PLUGINS_DIR/$dir"
+    fi
+  done
+
+  # Symlink files that contain no host-absolute paths
+  for f in blocklist.json install-counts-cache.json; do
+    [ -f "$PLUGINS_HOST/$f" ] && ln -sf "$PLUGINS_HOST/$f" "$PLUGINS_DIR/$f"
+  done
+
+  # Rewrite host-absolute paths in JSON metadata files
+  for f in installed_plugins.json known_marketplaces.json; do
+    if [ -f "$PLUGINS_HOST/$f" ]; then
+      sed "s|${HOST_HOME}/.claude|/home/claudeuser/.claude|g" \
+        "$PLUGINS_HOST/$f" > "$PLUGINS_DIR/$f"
+    fi
+  done
+
+  PLUGIN_COUNT=$(jq '.plugins | keys | length' "$PLUGINS_DIR/installed_plugins.json" 2>/dev/null || echo "?")
+  echo "[setup] Plugins configured ($PLUGIN_COUNT plugins)"
+else
+  echo "[setup] No plugins mounted — skills unavailable"
+fi
+
+# ---------------------------------------------------------------------------
+# Step 3: Merge host config overlay if mounted
 # ---------------------------------------------------------------------------
 
 if [ -d "$HOST_DIR" ] && [ "$(ls -A "$HOST_DIR" 2>/dev/null)" ]; then

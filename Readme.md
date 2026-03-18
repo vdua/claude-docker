@@ -38,7 +38,7 @@ claude-sandbox/
 | `/home/claudeuser/.claude.json.src` | Staging mount for `.claude.json` from host | ❌ Read-only |
 | `/home/claudeuser/.ssh` | SSH keys (mounted from host) | ❌ Read-only |
 | `/tmp` | Scratch space, merged settings | ✅ tmpfs |
-| `/tmp/claude-logs/<session-id>/` | Tool call logs (bind-mounted to host) | ✅ Yes |
+| `/home/claudeuser/claude-logs/<session-id>/` | Tool call logs (bind-mounted to host) | ✅ Yes |
 
 ---
 
