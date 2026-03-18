@@ -1,0 +1,47 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(npm:*)",
+      "Bash(node:*)",
+      "Bash(find *)",
+      "Bash(cat *)",
+      "Bash(node /tmp/*)"
+    ],
+    "deny": [
+      "Bash(rm:*)",
+      "Bash(*xargs rm*)",
+      "Bash(*xargs mv*)",
+      "Bash(*xargs chmod*)",
+      "Bash(* -exec rm*)",
+      "Bash(* -exec mv*)",
+      "Bash(sudo:*)",
+      "Bash(curl * | *)",
+      "Bash(wget * | *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/log_tool_call.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/log_tool_call.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

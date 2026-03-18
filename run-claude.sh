@@ -1,0 +1,94 @@
+#!/bin/bash
+# run-claude.sh — Launch Claude Code in a sandboxed Docker container
+
+set -e
+
+# Load .env from same directory as this script
+ENV_FILE="$(dirname "$0")/.env"
+if [ -f "$ENV_FILE" ]; then
+  echo "Config: Loading .env from $ENV_FILE"
+  set -a
+  # shellcheck source=/dev/null
+  source "$ENV_FILE"
+  set +a
+else
+  echo "Config: No .env file found at $ENV_FILE, using defaults"
+fi
+
+IMAGE_NAME="claude-sandbox"
+REPO_PATH="${1:-$(pwd)}"   # Pass repo path as arg, or use current dir
+# Second positional arg is writable subdir — only if it doesn't start with --
+if [[ "${2:-}" != --* ]] && [[ -n "${2:-}" ]]; then
+  WRITABLE_SUBDIR="${2}"
+else
+  WRITABLE_SUBDIR=""
+fi
+
+# ---------------------------------------------------------------------------
+# Auth — OAuth only (Claude Max / Pro)
+# Run ./setup-auth.sh first if ~/.claude/.credentials.json does not exist.
+# ---------------------------------------------------------------------------
+
+CLAUDE_CREDENTIALS="$HOME/.claude/.credentials.json"
+if [ ! -f "$CLAUDE_CREDENTIALS" ]; then
+  echo "Warning: No credentials.json found — run ./setup-auth.sh first to complete browser login"
+fi
+
+# ---------------------------------------------------------------------------
+# Claude config — use ~/.docker-claude if it exists, otherwise use baked-in defaults
+# ---------------------------------------------------------------------------
+
+CLAUDE_CONFIG_FLAGS=""
+DOCKER_CLAUDE_DIR="$HOME/.docker-claude"
+
+# Host config mounts to ~/.claude-host (not ~/.claude) so the entrypoint can
+# overlay it onto the writable tmpfs at ~/.claude
+if [ -d "$DOCKER_CLAUDE_DIR" ]; then
+  echo "Config: Will overlay host config from ~/.docker-claude"
+  CLAUDE_CONFIG_FLAGS="-v $DOCKER_CLAUDE_DIR:/home/claudeuser/.claude-host:ro"
+else
+  echo "Config: Using baked-in defaults (no ~/.docker-claude found)"
+fi
+
+# Credentials mounted directly into home dir (outside both tmpfs paths /tmp and ~/.claude)
+# setup-env.sh copies it into the writable ~/.claude at startup
+if [ -f "$HOME/.claude/.credentials.json" ]; then
+  CLAUDE_CONFIG_FLAGS="$CLAUDE_CONFIG_FLAGS \
+    -v $HOME/.claude/.credentials.json:/home/claudeuser/.credentials.json:ro"
+fi
+
+# ---------------------------------------------------------------------------
+# Build image if needed, then run
+# ---------------------------------------------------------------------------
+
+if ! docker image inspect "$IMAGE_NAME" &>/dev/null; then
+  echo "Building $IMAGE_NAME..."
+  docker build -t "$IMAGE_NAME" "$(dirname "$0")"
+fi
+
+LOG_DIR="${CLAUDE_LOG_DIR:-/tmp/claude-sandbox-logs}"
+mkdir -p "$LOG_DIR"
+
+echo "Launching Claude Code sandbox for: $REPO_PATH"
+[ -n "$WRITABLE_SUBDIR" ] && echo "Writable subdir: $REPO_PATH/$WRITABLE_SUBDIR"
+echo "Tool call logs: $LOG_DIR"
+echo ""
+
+docker run -it --rm \
+  --name claude-sandbox \
+  -v "$REPO_PATH":/workspace:ro \
+  ${WRITABLE_SUBDIR:+-v "$REPO_PATH/$WRITABLE_SUBDIR":/workspace/$WRITABLE_SUBDIR} \
+  -v "$HOME/.ssh":/home/claudeuser/.ssh:ro \
+  -v "$LOG_DIR":/tmp/claude-logs \
+  $CLAUDE_CONFIG_FLAGS \
+  -e TERM="${TERM:-xterm-256color}" \
+  -e GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-Claude Sandbox}" \
+  -e GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-claude@sandbox}" \
+  -e GIT_COMMITTER_NAME="${GIT_AUTHOR_NAME:-Claude Sandbox}" \
+  -e GIT_COMMITTER_EMAIL="${GIT_AUTHOR_EMAIL:-claude@sandbox}" \
+  --read-only \
+  --tmpfs /tmp \
+  --tmpfs /home/claudeuser/.claude:uid=1001,gid=1001,mode=0755 \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  "$IMAGE_NAME" /bin/bash
