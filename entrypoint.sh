@@ -21,4 +21,4 @@ case "${response}" in
 esac
 
 echo ""
-exec claude "$@"
+exec claude --dangerously-skip-permissions
