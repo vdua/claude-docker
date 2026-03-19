@@ -78,7 +78,7 @@ fi
 # Mount credentials file directly into ~/.claude (placeholder file exists in image)
 if [ -f "$HOME/.claude/.credentials.json" ]; then
   CLAUDE_CONFIG_FLAGS="$CLAUDE_CONFIG_FLAGS \
-    -v $HOME/.claude/.credentials.json:/home/claudeuser/.claude/.credentials.json:ro"
+    -v $HOME/.claude/.credentials.json:/home/claudeuser/.claude/.credentials.json"
 fi
 
 # Mount plugins to a staging path; setup-env.sh symlinks data dirs and rewrites
