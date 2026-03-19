@@ -25,9 +25,11 @@ RUN mkdir -p /workspace && chown claudeuser:claudeuser /workspace
 USER claudeuser
 WORKDIR /workspace
 
-# Git config
-RUN git config --global user.email "vdua@adobe.com" && \
-    git config --global user.name "vdua via Claude Sandbox"
+# Git config (build-time defaults; override at runtime via run-claude.sh env vars)
+ARG GIT_USER_EMAIL=claude@sandbox.local
+ARG GIT_USER_NAME=Claude Sandbox
+RUN git config --global user.email "${GIT_USER_EMAIL}" && \
+    git config --global user.name "${GIT_USER_NAME}"
 
 # Pre-trust common git hosts
 RUN mkdir -p /home/claudeuser/.ssh && chmod 700 /home/claudeuser/.ssh
