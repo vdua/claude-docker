@@ -112,17 +112,38 @@ fi
 LOG_DIR="${CLAUDE_LOG_DIR:-/tmp/claude-sandbox-logs}/$CONTAINER_NAME"
 mkdir -p "$LOG_DIR"
 
-echo "Launching Claude Code sandbox for: $REPO_PATH"
-[ -n "$WRITABLE_SUBDIR" ] && echo "Writable subdir: $REPO_PATH/$WRITABLE_SUBDIR"
-[ -n "$WORK_DIR" ] && echo "Working dir: $WORK_DIR"
-echo "Container name: $CONTAINER_NAME"
-echo "Tool call logs: $LOG_DIR"
-echo ""
+# Whole workspace writable: use single rw mount to avoid duplicate mount point
+if [[ "$WRITABLE_SUBDIR" == "." ]]; then
+  WORKSPACE_MOUNT=(-v "$REPO_PATH:/workspace")
+elif [[ -n "$WRITABLE_SUBDIR" ]]; then
+  WORKSPACE_MOUNT=(-v "$REPO_PATH:/workspace:ro" -v "$REPO_PATH/$WRITABLE_SUBDIR:/workspace/$WRITABLE_SUBDIR")
+else
+  WORKSPACE_MOUNT=(-v "$REPO_PATH:/workspace:ro")
+fi
 
+# Absolute paths for logging
+WORKSPACE_ABS="$(cd "$REPO_PATH" && pwd)"
+if [[ -n "$WORK_DIR" ]]; then
+  WORKDIR_ABS="$WORK_DIR"
+else
+  WORKDIR_ABS="/workspace"
+fi
+if [[ "$WRITABLE_SUBDIR" == "." ]]; then
+  WRITABLE_SUBDIR_ABS="$WORKSPACE_ABS"
+elif [[ -n "$WRITABLE_SUBDIR" ]]; then
+  WRITABLE_SUBDIR_ABS="$(cd "$REPO_PATH/$WRITABLE_SUBDIR" 2>/dev/null && pwd)" || WRITABLE_SUBDIR_ABS="$WORKSPACE_ABS/$WRITABLE_SUBDIR"
+else
+  WRITABLE_SUBDIR_ABS="(none, read-only)"
+fi
+
+echo "Workspace dir: $WORKSPACE_ABS"
+echo "Workdir:       $WORKDIR_ABS"
+echo "Subdirectory:  $WRITABLE_SUBDIR_ABS"
+echo "Container:     $CONTAINER_NAME (logs: $LOG_DIR)"
+echo ""
 docker run -it --rm \
   --name "$CONTAINER_NAME" \
-  -v "$REPO_PATH":/workspace:ro \
-  ${WRITABLE_SUBDIR:+-v "$REPO_PATH/$WRITABLE_SUBDIR":/workspace/$WRITABLE_SUBDIR} \
+  "${WORKSPACE_MOUNT[@]}" \
   -v "$HOME/.ssh":/home/claudeuser/.ssh:ro \
   -v "$LOG_DIR":/home/claudeuser/claude-logs \
   $CLAUDE_CONFIG_FLAGS \
