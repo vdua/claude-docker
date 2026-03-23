@@ -141,6 +141,23 @@ echo "Workdir:       $WORKDIR_ABS"
 echo "Subdirectory:  $WRITABLE_SUBDIR_ABS"
 echo "Container:     $CONTAINER_NAME (logs: $LOG_DIR)"
 echo ""
+echo "docker run -it --rm \
+  --name "$CONTAINER_NAME" \
+  "${WORKSPACE_MOUNT[@]}" \
+  -v "$HOME/.ssh":/home/claudeuser/.ssh:ro \
+  -v "$LOG_DIR":/home/claudeuser/claude-logs \
+  $CLAUDE_CONFIG_FLAGS \
+  -e TERM="${TERM:-xterm-256color}" \
+  -e HOST_HOME="$HOME" \
+  -e GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-Claude Sandbox}" \
+  -e GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-claude@sandbox}" \
+  -e GIT_COMMITTER_NAME="${GIT_AUTHOR_NAME:-Claude Sandbox}" \
+  -e GIT_COMMITTER_EMAIL="${GIT_AUTHOR_EMAIL:-claude@sandbox}" \
+  ${WORK_DIR:+-w "$WORK_DIR"} \
+  --tmpfs /tmp \
+  --cap-drop ALL \
+  --security-opt no-new-privileges \
+  "$IMAGE_NAME" /bin/bash"
 docker run -it --rm \
   --name "$CONTAINER_NAME" \
   "${WORKSPACE_MOUNT[@]}" \
@@ -157,4 +174,4 @@ docker run -it --rm \
   --tmpfs /tmp \
   --cap-drop ALL \
   --security-opt no-new-privileges \
-  "$IMAGE_NAME" "${CLAUDE_ARGS[@]}"
+  "$IMAGE_NAME" /bin/bash
