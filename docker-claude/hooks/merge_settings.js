@@ -75,9 +75,22 @@ function mergeSettings(global_, project) {
   ].filter(Boolean);
   if (parts.length) merged.systemPrompt = parts.join("\n\n");
 
-  // --- everything else ---
-  // Workspace wins for: enabledPlugins, model, etc.
-  // (already set via spread above)
+  // --- mcpServers ---
+  // Merge global and project MCP servers; project entries override global on name conflict
+  if (global_.mcpServers || project.mcpServers) {
+    merged.mcpServers = {
+      ...(global_.mcpServers ?? {}),
+      ...(project.mcpServers ?? {}),
+    };
+  }
+
+  // --- everything else from global not already handled ---
+  // Ensures global keys are not silently dropped from the merged output
+  for (const key of Object.keys(global_)) {
+    if (!(key in merged)) {
+      merged[key] = global_[key];
+    }
+  }
 
   return merged;
 }

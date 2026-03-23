@@ -11,7 +11,19 @@ RUN apt-get update && apt-get install -y \
     python3 \
     python3-pip \
     python3-venv \
+    gnupg \
+    wget \
     && rm -rf /var/lib/apt/lists/*
+
+# Install Chromium (arm64-compatible) and wrap it at the path chrome-devtools MCP expects,
+# injecting --no-sandbox so it works inside Docker (no kernel namespace support)
+RUN apt-get update \
+    && apt-get install -y chromium xvfb \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /opt/google/chrome \
+    && printf '#!/bin/sh\nexec chromium --no-sandbox --disable-dev-shm-usage "$@"\n' \
+         > /opt/google/chrome/chrome \
+    && chmod +x /opt/google/chrome/chrome
 
 # Install Claude Code CLI
 RUN npm install -g @anthropic-ai/claude-code
@@ -44,7 +56,9 @@ RUN mkdir -p /home/claudeuser/.claude/hooks \
              /home/claudeuser/.claude-host
 COPY --chown=claudeuser:claudeuser docker-claude/settings.json /home/claudeuser/.claude/settings.json
 COPY --chown=claudeuser:claudeuser docker-claude/hooks/         /home/claudeuser/.claude/hooks/
-RUN chmod +x /home/claudeuser/.claude/hooks/*.sh
+COPY --chown=claudeuser:claudeuser docker-claude/bin/           /home/claudeuser/.claude/bin/
+RUN chmod +x /home/claudeuser/.claude/hooks/*.sh \
+          /home/claudeuser/.claude/bin/*.sh
 
 # Placeholders for bind mounts (files must exist in image for overlay to work)
 RUN touch /home/claudeuser/.claude/.credentials.json \
